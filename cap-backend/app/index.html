@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clean Core ABAP Remediation Copilot</title>
+  <style>
+    :root {
+      --sap-bg: #f5f6f7;
+      --sap-card: #ffffff;
+      --sap-brand: #0070f2;
+      --sap-brand-hover: #0057c2;
+      --sap-text: #1d2d3e;
+      --sap-muted: #556b82;
+      --sap-border: #d9e0e6;
+      --high: #bb0000;
+      --medium: #e76500;
+      --low: #2b7c2b;
+    }
+    * { box-sizing: border-box; font-family: "72", "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: var(--sap-bg); color: var(--sap-text); }
+    header {
+      background: #1d2d3e; color: #fff; padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    header span { font-size: 12px; background: #0070f2; padding: 4px 10px; border-radius: 12px; }
+    .container { max-width: 1280px; margin: 20px auto; padding: 0 20px; display: grid; gap: 18px; }
+    .card {
+      background: var(--sap-card); border: 1px solid var(--sap-border);
+      border-radius: 10px; padding: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    input[type="text"], textarea {
+      width: 100%; border: 1px solid var(--sap-border); border-radius: 6px;
+      padding: 10px; font-size: 14px;
+    }
+    textarea { font-family: Consolas, monospace; min-height: 140px; resize: vertical; }
+    button {
+      background: var(--sap-brand); color: #fff; border: none; border-radius: 6px;
+      padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    button:hover { background: var(--sap-brand-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .secondary-btn { background: #eaecee; color: var(--sap-text); }
+    .secondary-btn:hover { background: #dce0e4; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    pre {
+      background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 8px;
+      overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 8px 0 0;
+      min-height: 180px; white-space: pre-wrap;
+    }
+    .score-box {
+      font-size: 28px; font-weight: 700; padding: 8px 16px; border-radius: 8px;
+      background: #eef4ff; color: var(--sap-brand);
+    }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 10px;
+      font-size: 12px; font-weight: 600; color: #fff;
+    }
+    .High { background: var(--high); }
+    .Medium { background: var(--medium); }
+    .Low { background: var(--low); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--sap-border); }
+    th { color: var(--sap-muted); font-weight: 600; }
+    .history-item {
+      padding: 8px 12px; border: 1px solid var(--sap-border); border-radius: 6px;
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    }
+    .history-item:hover { background: #f0f6ff; }
+    .muted { color: var(--sap-muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SAP Clean Core ABAP Remediation Copilot</h1>
+    <span>BTP Side-by-Side Extension</span>
+  </header>
+
+  <div class="container">
+    <!-- Input Card -->
+    <div class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+        <strong>1. Upload or Paste Legacy ABAP Code</strong>
+        <input type="file" id="fileInput" accept=".abap,.txt" />
+      </div>
+      <input type="text" id="fileName" value="Z_LEGACY_MATERIAL_UPD.abap" placeholder="Program / File Name" style="margin-bottom: 10px;" />
+      <textarea id="abapCode">SELECT * FROM mara INTO TABLE @DATA(lt_mara).
+UPDATE mara SET matkl = '01' WHERE matnr = 'MAT001'.
+CALL TRANSACTION 'MM02'.</textarea>
+      <div class="row" style="margin-top: 12px;">
+        <button id="scanBtn" onclick="runScan()">Analyze & Refactor to ABAP Cloud</button>
+        <span id="statusText" class="muted"></span>
+      </div>
+    </div>
+
+    <!-- Results Card -->
+    <div class="card" id="resultSection" style="display: none;">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <strong style="font-size: 16px;" id="resFileName"></strong>
+          <div class="muted">Clean Core Compliance Assessment</div>
+        </div>
+        <div class="score-box" id="resScore">-- / 100</div>
+      </div>
+
+      <h3 style="margin: 18px 0 6px; font-size: 15px;">Detected Clean Core Violations</h3>
+      <table>
+        <thead>
+          <tr><th>Line</th><th>Severity</th><th>Rule Violated</th><th>Remediation Suggestion</th></tr>
+        </thead>
+        <tbody id="violationsBody"></tbody>
+      </table>
+
+      <div class="grid-2" style="margin-top: 18px;">
+        <div>
+          <strong>Legacy ABAP (Before)</strong>
+          <pre id="legacyView"></pre>
+        </div>
+        <div>
+          <div class="row" style="justify-content: space-between;">
+            <strong>Refactored ABAP Cloud / RAP (After)</strong>
+            <button class="secondary-btn" style="padding: 4px 10px; font-size: 12px;" onclick="copyRefactored()">Copy Code</button>
+          </div>
+          <pre id="refactoredView"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Scans Card -->
+    <div class="card">
+      <strong>Recent Scans (Stored in SAP CAP Database)</strong>
+      <div id="historyList" style="display: grid; gap: 8px; margin-top: 10px;">
+        <span class="muted">No scans yet. Run your first analysis above.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Load uploaded .abap/.txt file into textarea
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('fileName').value = file.name;
+      const reader = new FileReader();
+      reader.onload = (ev) => { document.getElementById('abapCode').value = ev.target.result; };
+      reader.readAsText(file);
+    });
+
+    async function runScan() {
+      const btn = document.getElementById('scanBtn');
+      const status = document.getElementById('statusText');
+      const fileName = document.getElementById('fileName').value.trim() || 'UNNAMED.abap';
+      const code = document.getElementById('abapCode').value;
+
+      btn.disabled = true;
+      status.textContent = 'Scanning with SAP CAP + AI Engine...';
+
+      try {
+        const res = await fetch('/copilot/analyzeAbap', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName, code })
+        });
+        if (!res.ok) throw new Error('Scan failed (' + res.status + ')');
+        const created = await res.json();
+
+        // Fetch full scan with expanded violations
+        const fullRes = await fetch(`/copilot/CodeScans(${created.ID})?$expand=violations`);
+        const fullData = await fullRes.json();
+
+        renderResult(fullData);
+        loadHistory();
+        status.textContent = 'Scan complete.';
+      } catch (err) {
+        status.textContent = 'Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderResult(scan) {
+      document.getElementById('resultSection').style.display = 'block';
+      document.getElementById('resFileName').textContent = scan.fileName;
+
+      const scoreEl = document.getElementById('resScore');
+      scoreEl.textContent = `${scan.complianceScore} / 100`;
+      scoreEl.style.color = scan.complianceScore >= 80 ? '#2b7c2b' : scan.complianceScore >= 50 ? '#e76500' : '#bb0000';
+
+      document.getElementById('legacyView').textContent = scan.legacyCode || '';
+      document.getElementById('refactoredView').textContent = scan.refactoredCode || '';
+
+      const tbody = document.getElementById('violationsBody');
+      const list = scan.violations || [];
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="muted">No Clean Core violations detected!</td></tr>';
+      } else {
+        tbody.innerHTML = list.map(v => `
+          <tr>
+            <td>${v.lineNumber}</td>
+            <td><span class="badge ${v.severity}">${v.severity}</span></td>
+            <td><strong>${v.ruleViolated}</strong></td>
+            <td>${v.suggestion}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    async function loadHistory() {
+      const res = await fetch('/copilot/CodeScans?$expand=violations&$orderby=createdAt desc');
+      const data = await res.json();
+      const container = document.getElementById('historyList');
+      if (!data.value || data.value.length === 0) return;
+
+      container.innerHTML = data.value.map(scan => `
+        <div class="history-item" onclick='renderResult(${JSON.stringify(scan).replace(/'/g, "&#39;")})'>
+          <span><strong>${scan.fileName}</strong> <span class="muted">(${(scan.violations || []).length} violations)</span></span>
+          <strong>Score: ${scan.complianceScore}/100</strong>
+        </div>
+      `).join('');
+    }
+
+    function copyRefactored() {
+      navigator.clipboard.writeText(document.getElementById('refactoredView').textContent);
+      alert('Refactored ABAP Cloud code copied!');
+    }
+
+    loadHistory();
+  </script>
+</body>
+</html>
