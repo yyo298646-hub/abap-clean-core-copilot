@@ -1,162 +1,467 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Clean Core ABAP Remediation Copilot</title>
+  <title>SAP Clean Core ABAP Remediation Copilot</title>
   <style>
     :root {
-      --sap-bg: #f5f6f7;
-      --sap-card: #ffffff;
-      --sap-brand: #0070f2;
-      --sap-brand-hover: #0057c2;
-      --sap-text: #1d2d3e;
-      --sap-muted: #556b82;
-      --sap-border: #d9e0e6;
-      --high: #bb0000;
-      --medium: #e76500;
-      --low: #2b7c2b;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --brand: #0070f2;
+      --brand-hover: #2585f5;
+      --brand-soft: rgba(0, 112, 242, 0.14);
+      --high: #ef4444;
+      --high-bg: rgba(239, 68, 68, 0.14);
+      --medium: #f59e0b;
+      --medium-bg: rgba(245, 158, 11, 0.14);
+      --low: #10b981;
+      --low-bg: rgba(16, 185, 129, 0.14);
+      --code-bg: #070c17;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
-    * { box-sizing: border-box; font-family: "72", "Segoe UI", system-ui, sans-serif; }
-    body { margin: 0; background: var(--sap-bg); color: var(--sap-text); }
+
+    [data-theme="light"] {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #dce3ec;
+      --text: #1d2d3e;
+      --muted: #556b82;
+      --brand: #0070f2;
+      --brand-hover: #0057c2;
+      --brand-soft: #e8f2ff;
+      --high: #c81e1e;
+      --high-bg: #fde8e8;
+      --medium: #b45309;
+      --medium-bg: #fef3c7;
+      --low: #047857;
+      --low-bg: #d1fae5;
+      --code-bg: #0f172a;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; font-family: "72", "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; }
+
+    /* Header */
     header {
-      background: #1d2d3e; color: #fff; padding: 14px 24px;
-      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 20;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 28px; display: flex; justify-content: space-between; align-items: center;
+      backdrop-filter: blur(10px);
     }
-    header h1 { margin: 0; font-size: 18px; font-weight: 600; }
-    header span { font-size: 12px; background: #0070f2; padding: 4px 10px; border-radius: 12px; }
-    .container { max-width: 1280px; margin: 20px auto; padding: 0 20px; display: grid; gap: 18px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #0070f2, #00c2ff);
+      display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 15px;
+      box-shadow: 0 4px 12px rgba(0, 112, 242, 0.35);
+    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+    .brand small { display: block; font-size: 12px; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      background: var(--brand-soft); color: var(--brand); letter-spacing: 0.3px;
+    }
+
+    /* Layout */
+    .container { max-width: 1380px; margin: 22px auto; padding: 0 24px 48px; display: grid; gap: 20px; }
+
+    /* KPI Strip */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px; box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-value { font-size: 26px; font-weight: 800; margin-top: 6px; }
+
+    /* Main Split */
+    .workspace { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+    @media (max-width: 1100px) { .workspace { grid-template-columns: 1fr; } }
+
+    /* Cards */
     .card {
-      background: var(--sap-card); border: 1px solid var(--sap-border);
-      border-radius: 10px; padding: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; box-shadow: var(--shadow);
     }
-    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .card-title { font-size: 15px; font-weight: 700; margin: 0; }
+
+    /* Inputs & Dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--border); border-radius: 10px; padding: 12px 16px;
+      background: var(--surface-2); display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 12px; transition: border-color 0.2s, background 0.2s;
+    }
+    .dropzone.dragover { border-color: var(--brand); background: var(--brand-soft); }
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; }
     input[type="text"], textarea {
-      width: 100%; border: 1px solid var(--sap-border); border-radius: 6px;
-      padding: 10px; font-size: 14px;
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13.5px;
+      outline: none; transition: border-color 0.15s;
     }
-    textarea { font-family: Consolas, monospace; min-height: 140px; resize: vertical; }
+    input[type="text"]:focus, textarea:focus { border-color: var(--brand); }
+    textarea {
+      font-family: "Cascadia Code", Consolas, monospace; min-height: 160px;
+      resize: vertical; line-height: 1.55; margin-top: 10px;
+    }
+
+    /* Buttons */
     button {
-      background: var(--sap-brand); color: #fff; border: none; border-radius: 6px;
-      padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+      border: none; border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
     }
-    button:hover { background: var(--sap-brand-hover); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .secondary-btn { background: #eaecee; color: var(--sap-text); }
-    .secondary-btn:hover { background: #dce0e4; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:hover { background: var(--brand-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--brand); color: var(--brand); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* Score Gauge */
+    .result-hero {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .gauge-wrap { display: flex; align-items: center; gap: 16px; }
+    .gauge { position: relative; width: 78px; height: 78px; }
+    .gauge svg { transform: rotate(-90deg); width: 78px; height: 78px; }
+    .gauge-bg { fill: none; stroke: var(--border); stroke-width: 7; }
+    .gauge-fill { fill: none; stroke: var(--brand); stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset 0.7s ease, stroke 0.3s; }
+    .gauge-text {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      font-size: 18px; font-weight: 800;
+    }
+
+    /* Badges & Filters */
+    .filter-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .chip {
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); cursor: pointer;
+    }
+    .chip.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+    .High { background: var(--high-bg); color: var(--high); }
+    .Medium { background: var(--medium-bg); color: var(--medium); }
+    .Low { background: var(--low-bg); color: var(--low); }
+    .tier-badge {
+      display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
+      background: var(--brand-soft); color: var(--brand); border: 1px solid rgba(0, 112, 242, 0.25);
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    /* Tabs & Code Panels */
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-top: 20px; }
+    .tab {
+      background: transparent; color: var(--muted); border-radius: 8px 8px 0 0;
+      padding: 10px 16px; border-bottom: 2px solid transparent;
+    }
+    .tab.active { color: var(--brand); border-bottom-color: var(--brand); background: var(--brand-soft); }
+    .tab-panel { display: none; padding-top: 14px; }
+    .tab-panel.active { display: block; }
+    .code-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 850px) { .code-grid { grid-template-columns: 1fr; } }
+    .code-box { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--code-bg); }
+    .code-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; background: rgba(255, 255, 255, 0.04); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px; color: #cbd5e1; font-weight: 600;
+    }
     pre {
-      background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 8px;
-      overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 8px 0 0;
-      min-height: 180px; white-space: pre-wrap;
+      margin: 0; padding: 14px; color: #e2e8f0; font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 12.5px; line-height: 1.6; overflow-x: auto; min-height: 220px; white-space: pre-wrap;
     }
-    .score-box {
-      font-size: 28px; font-weight: 700; padding: 8px 16px; border-radius: 8px;
-      background: #eef4ff; color: var(--sap-brand);
-    }
-    .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 10px;
-      font-size: 12px; font-weight: 600; color: #fff;
-    }
-    .High { background: var(--high); }
-    .Medium { background: var(--medium); }
-    .Low { background: var(--low); }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--sap-border); }
-    th { color: var(--sap-muted); font-weight: 600; }
+
+    /* History Sidebar */
+    .history-list { display: grid; gap: 10px; max-height: 620px; overflow-y: auto; }
     .history-item {
-      padding: 8px 12px; border: 1px solid var(--sap-border); border-radius: 6px;
-      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+      padding: 12px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface-2); cursor: pointer; transition: 0.15s;
     }
-    .history-item:hover { background: #f0f6ff; }
-    .muted { color: var(--sap-muted); font-size: 13px; }
+    .history-item:hover { border-color: var(--brand); transform: translateY(-1px); }
+    .history-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+    .history-meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
+
+    /* Spinner & Toast */
+    .spinner {
+      width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 50;
+      background: #1e293b; color: #fff; border: 1px solid var(--brand);
+      padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4); opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    }
+    #toast.show { opacity: 1; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+
+    /* Print / PDF Audit Mode */
+    @media print {
+      header, .kpi-grid, #inputCard, #historyCard, .tabs, button, .filter-bar { display: none !important; }
+      .workspace { grid-template-columns: 1fr; }
+      .card { border: none; box-shadow: none; padding: 0; }
+      .tab-panel { display: block !important; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>SAP Clean Core ABAP Remediation Copilot</h1>
-    <span>BTP Side-by-Side Extension</span>
+    <div class="brand">
+      <div class="brand-logo">CC</div>
+      <div>
+        <h1>Clean Core ABAP Remediation Copilot</h1>
+        <small>SAP BTP Side-by-Side Extension • CAP + FastAPI + Gemini</small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="pill">v2.0 • ABAP Cloud Ready</span>
+      <button class="btn-ghost btn-sm" onclick="toggleTheme()" id="themeBtn">☀ Light</button>
+    </div>
   </header>
 
   <div class="container">
-    <!-- Input Card -->
-    <div class="card">
-      <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
-        <strong>1. Upload or Paste Legacy ABAP Code</strong>
-        <input type="file" id="fileInput" accept=".abap,.txt" />
+    <!-- KPI Analytics Strip -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Programs Scanned</div>
+        <div class="kpi-value" id="kpiTotal">0</div>
       </div>
-      <input type="text" id="fileName" value="Z_LEGACY_MATERIAL_UPD.abap" placeholder="Program / File Name" style="margin-bottom: 10px;" />
-      <textarea id="abapCode">SELECT * FROM mara INTO TABLE @DATA(lt_mara).
+      <div class="kpi-card">
+        <div class="kpi-label">Avg Compliance Score</div>
+        <div class="kpi-value" id="kpiAvg">--%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">High-Severity Findings</div>
+        <div class="kpi-value" id="kpiHigh" style="color: var(--high);">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Clean Core Ready (≥80)</div>
+        <div class="kpi-value" id="kpiReady" style="color: var(--low);">0</div>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <!-- Left Main Column -->
+      <div style="display: grid; gap: 20px;">
+        <!-- Scanner Input Card -->
+        <div class="card" id="inputCard">
+          <div class="card-header">
+            <h2 class="card-title">1. Legacy ABAP Source Input</h2>
+            <div class="presets">
+              <button class="btn-ghost btn-sm" onclick="loadPreset('mara')">Sample: MARA Write</button>
+              <button class="btn-ghost btn-sm" onclick="loadPreset('fi')">Sample: FI BSEG/BDC</button>
+              <button class="btn-ghost btn-sm" onclick="loadPreset('clean')">Sample: Clean Cloud</button>
+            </div>
+          </div>
+
+          <div class="dropzone" id="dropzone">
+            <span class="muted">Drag & drop a <strong>.abap</strong> or <strong>.txt</strong> file here, or browse:</span>
+            <input type="file" id="fileInput" accept=".abap,.txt" />
+          </div>
+
+          <input type="text" id="fileName" value="Z_LEGACY_MATERIAL_UPD.abap" placeholder="Program / Class Name (e.g. Z_ORDER_REPORT.abap)" />
+          <textarea id="abapCode">SELECT * FROM mara INTO TABLE @DATA(lt_mara).
 UPDATE mara SET matkl = '01' WHERE matnr = 'MAT001'.
 CALL TRANSACTION 'MM02'.</textarea>
-      <div class="row" style="margin-top: 12px;">
-        <button id="scanBtn" onclick="runScan()">Analyze & Refactor to ABAP Cloud</button>
-        <span id="statusText" class="muted"></span>
-      </div>
-    </div>
 
-    <!-- Results Card -->
-    <div class="card" id="resultSection" style="display: none;">
-      <div class="row" style="justify-content: space-between;">
-        <div>
-          <strong style="font-size: 16px;" id="resFileName"></strong>
-          <div class="muted">Clean Core Compliance Assessment</div>
-        </div>
-        <div class="score-box" id="resScore">-- / 100</div>
-      </div>
-
-      <h3 style="margin: 18px 0 6px; font-size: 15px;">Detected Clean Core Violations</h3>
-      <table>
-        <thead>
-          <tr><th>Line</th><th>Severity</th><th>Rule Violated</th><th>Remediation Suggestion</th></tr>
-        </thead>
-        <tbody id="violationsBody"></tbody>
-      </table>
-
-      <div class="grid-2" style="margin-top: 18px;">
-        <div>
-          <strong>Legacy ABAP (Before)</strong>
-          <pre id="legacyView"></pre>
-        </div>
-        <div>
-          <div class="row" style="justify-content: space-between;">
-            <strong>Refactored ABAP Cloud / RAP (After)</strong>
-            <button class="secondary-btn" style="padding: 4px 10px; font-size: 12px;" onclick="copyRefactored()">Copy Code</button>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px;">
+            <button class="btn-primary" id="scanBtn" onclick="runScan()">
+              <span class="spinner" id="spinner"></span>
+              <span id="scanBtnText">Analyze & Refactor to ABAP Cloud</span>
+            </button>
+            <span id="statusText" class="muted">Ready to scan via SAP CAP OData service</span>
           </div>
-          <pre id="refactoredView"></pre>
+        </div>
+
+        <!-- Results Card -->
+        <div class="card" id="resultSection" style="display: none;">
+          <div class="result-hero">
+            <div class="gauge-wrap">
+              <div class="gauge">
+                <svg viewBox="0 0 80 80">
+                  <circle class="gauge-bg" cx="40" cy="40" r="34"></circle>
+                  <circle class="gauge-fill" id="gaugeArc" cx="40" cy="40" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"></circle>
+                </svg>
+                <div class="gauge-text" id="resScore">0</div>
+              </div>
+              <div>
+                <h2 class="card-title" id="resFileName" style="font-size: 17px;"></h2>
+                <div class="muted" id="resSubtitle">Clean Core Compliance Assessment</div>
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn-ghost btn-sm" onclick="downloadAbap('refactored')">⬇ Download .abap</button>
+              <button class="btn-ghost btn-sm" onclick="window.print()">🖨 Export Audit PDF</button>
+            </div>
+          </div>
+
+          <!-- Violations Section -->
+          <div class="card-header" style="margin-top: 16px; margin-bottom: 6px;">
+            <h3 class="card-title">Detected Clean Core Violations</h3>
+            <div class="filter-bar">
+              <span class="chip active" onclick="filterViolations('All', this)">All</span>
+              <span class="chip" onclick="filterViolations('High', this)">High</span>
+              <span class="chip" onclick="filterViolations('Medium', this)">Medium</span>
+              <span class="chip" onclick="filterViolations('Low', this)">Low</span>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Line</th>
+                  <th>Severity</th>
+                  <th>Clean Core Tier</th>
+                  <th>Rule Violated</th>
+                  <th>Remediation Guidance</th>
+                </tr>
+              </thead>
+              <tbody id="violationsBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Code Workspace Tabs -->
+          <div class="tabs">
+            <button class="tab active" onclick="switchTab('diffTab', this)">Side-by-Side Refactoring</button>
+            <button class="tab" onclick="switchTab('testTab', this)">ABAP Unit Test (FOR TESTING)</button>
+          </div>
+
+          <div id="diffTab" class="tab-panel active">
+            <div class="code-grid">
+              <div class="code-box">
+                <div class="code-bar">
+                  <span>Legacy ABAP (Before)</span>
+                  <span style="color: #f87171;">ECC / Classic</span>
+                </div>
+                <pre id="legacyView"></pre>
+              </div>
+              <div class="code-box">
+                <div class="code-bar">
+                  <span>Refactored ABAP Cloud / RAP (After)</span>
+                  <button class="btn-ghost btn-sm" style="padding: 3px 8px;" onclick="copyCode('refactoredView')">Copy</button>
+                </div>
+                <pre id="refactoredView"></pre>
+              </div>
+            </div>
+          </div>
+
+          <div id="testTab" class="tab-panel">
+            <div class="code-box">
+              <div class="code-bar">
+                <span>Generated ABAP Unit Test Class</span>
+                <div style="display: flex; gap: 6px;">
+                  <button class="btn-ghost btn-sm" style="padding: 3px 8px;" onclick="copyCode('unitTestView')">Copy</button>
+                  <button class="btn-ghost btn-sm" style="padding: 3px 8px;" onclick="downloadAbap('test')">⬇ Download Test</button>
+                </div>
+              </div>
+              <pre id="unitTestView"></pre>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Recent Scans Card -->
-    <div class="card">
-      <strong>Recent Scans (Stored in SAP CAP Database)</strong>
-      <div id="historyList" style="display: grid; gap: 8px; margin-top: 10px;">
-        <span class="muted">No scans yet. Run your first analysis above.</span>
+      <!-- Right Sidebar: Scan History -->
+      <div class="card" id="historyCard">
+        <div class="card-header">
+          <h2 class="card-title">Scan History (CAP DB)</h2>
+          <button class="btn-ghost btn-sm" onclick="loadHistory()">↻ Refresh</button>
+        </div>
+        <div class="history-list" id="historyList">
+          <span class="muted">No scans yet. Run your first analysis on the left.</span>
+        </div>
       </div>
     </div>
   </div>
 
+  <div id="toast"></div>
+
   <script>
-    // Load uploaded .abap/.txt file into textarea
-    document.getElementById('fileInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
+    let currentViolations = [];
+
+    const PRESETS = {
+      mara: {
+        name: "Z_LEGACY_MATERIAL_UPD.abap",
+        code: `SELECT * FROM mara INTO TABLE @DATA(lt_mara).\nUPDATE mara SET matkl = '01' WHERE matnr = 'MAT001'.\nCALL TRANSACTION 'MM02'.`
+      },
+      fi: {
+        name: "Z_FI_POSTING_AUDIT.abap",
+        code: `SELECT * FROM bseg INTO TABLE @DATA(lt_bseg) WHERE bukrs = '1000'.\nMODIFY bkpf FROM ls_bkpf.\nCALL TRANSACTION 'FB01' USING lt_bdcdata MODE 'N'.`
+      },
+      clean: {
+        name: "ZCL_CLEAN_MATERIAL_READ.abap",
+        code: `SELECT product, productgroup FROM i_product\n  WHERE product = @iv_product\n  INTO TABLE @DATA(lt_products).`
+      }
+    };
+
+    function loadPreset(key) {
+      document.getElementById('fileName').value = PRESETS[key].name;
+      document.getElementById('abapCode').value = PRESETS[key].code;
+      showToast(`Loaded sample: ${PRESETS[key].name}`);
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      document.getElementById('themeBtn').textContent = isDark ? '🌙 Dark' : '☀ Light';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // Drag & drop + File input
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    function handleFile(file) {
       if (!file) return;
       document.getElementById('fileName').value = file.name;
       const reader = new FileReader();
-      reader.onload = (ev) => { document.getElementById('abapCode').value = ev.target.result; };
+      reader.onload = (ev) => {
+        document.getElementById('abapCode').value = ev.target.result;
+        showToast(`Loaded ${file.name}`);
+      };
       reader.readAsText(file);
+    }
+    fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault(); dropzone.classList.remove('dragover');
+      handleFile(e.dataTransfer.files[0]);
     });
 
     async function runScan() {
       const btn = document.getElementById('scanBtn');
+      const spinner = document.getElementById('spinner');
+      const btnText = document.getElementById('scanBtnText');
       const status = document.getElementById('statusText');
       const fileName = document.getElementById('fileName').value.trim() || 'UNNAMED.abap';
       const code = document.getElementById('abapCode').value;
 
       btn.disabled = true;
-      status.textContent = 'Scanning with SAP CAP + AI Engine...';
+      spinner.style.display = 'inline-block';
+      btnText.textContent = 'Analyzing...';
+      status.textContent = 'Running SAP CAP + Python AI remediation...';
 
       try {
         const res = await fetch('/copilot/analyzeAbap', {
@@ -164,20 +469,23 @@ CALL TRANSACTION 'MM02'.</textarea>
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ fileName, code })
         });
-        if (!res.ok) throw new Error('Scan failed (' + res.status + ')');
+        if (!res.ok) throw new Error('Backend returned HTTP ' + res.status);
         const created = await res.json();
 
-        // Fetch full scan with expanded violations
         const fullRes = await fetch(`/copilot/CodeScans(${created.ID})?$expand=violations`);
         const fullData = await fullRes.json();
 
         renderResult(fullData);
-        loadHistory();
-        status.textContent = 'Scan complete.';
+        await loadHistory();
+        status.textContent = 'Scan completed and saved to CAP database.';
+        showToast('ABAP Clean Core scan complete!');
       } catch (err) {
         status.textContent = 'Error: ' + err.message;
+        showToast('Scan failed: ' + err.message);
       } finally {
         btn.disabled = false;
+        spinner.style.display = 'none';
+        btnText.textContent = 'Analyze & Refactor to ABAP Cloud';
       }
     }
 
@@ -185,46 +493,124 @@ CALL TRANSACTION 'MM02'.</textarea>
       document.getElementById('resultSection').style.display = 'block';
       document.getElementById('resFileName').textContent = scan.fileName;
 
+      const score = Number(scan.complianceScore ?? 0);
+      const color = score >= 80 ? '#10b981' : score >= 50 ? '#f59e0b' : '#ef4444';
+      const arc = document.getElementById('gaugeArc');
+      const circumference = 213.6;
+      arc.style.stroke = color;
+      arc.style.strokeDashoffset = circumference - (score / 100) * circumference;
+
       const scoreEl = document.getElementById('resScore');
-      scoreEl.textContent = `${scan.complianceScore} / 100`;
-      scoreEl.style.color = scan.complianceScore >= 80 ? '#2b7c2b' : scan.complianceScore >= 50 ? '#e76500' : '#bb0000';
+      scoreEl.textContent = score;
+      scoreEl.style.color = color;
+
+      document.getElementById('resSubtitle').textContent =
+        score >= 80 ? 'Clean Core Compliant • Ready for S/4HANA Cloud' :
+        score >= 50 ? 'Partial Compliance • Refactoring Recommended' :
+        'Non-Compliant • High Technical Debt Detected';
 
       document.getElementById('legacyView').textContent = scan.legacyCode || '';
       document.getElementById('refactoredView').textContent = scan.refactoredCode || '';
+      document.getElementById('unitTestView').textContent = scan.unitTestCode || '* No unit test generated.';
 
-      const tbody = document.getElementById('violationsBody');
-      const list = scan.violations || [];
-      if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="muted">No Clean Core violations detected!</td></tr>';
-      } else {
-        tbody.innerHTML = list.map(v => `
-          <tr>
-            <td>${v.lineNumber}</td>
-            <td><span class="badge ${v.severity}">${v.severity}</span></td>
-            <td><strong>${v.ruleViolated}</strong></td>
-            <td>${v.suggestion}</td>
-          </tr>
-        `).join('');
-      }
+      currentViolations = scan.violations || [];
+      renderViolationsTable(currentViolations);
+      document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    async function loadHistory() {
-      const res = await fetch('/copilot/CodeScans?$expand=violations&$orderby=createdAt desc');
-      const data = await res.json();
-      const container = document.getElementById('historyList');
-      if (!data.value || data.value.length === 0) return;
-
-      container.innerHTML = data.value.map(scan => `
-        <div class="history-item" onclick='renderResult(${JSON.stringify(scan).replace(/'/g, "&#39;")})'>
-          <span><strong>${scan.fileName}</strong> <span class="muted">(${(scan.violations || []).length} violations)</span></span>
-          <strong>Score: ${scan.complianceScore}/100</strong>
-        </div>
+    function renderViolationsTable(list) {
+      const tbody = document.getElementById('violationsBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="muted">No Clean Core violations found for this filter.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(v => `
+        <tr>
+          <td><strong>#${v.lineNumber}</strong></td>
+          <td><span class="badge ${v.severity}">${v.severity}</span></td>
+          <td><span class="tier-badge">${v.cleanCoreTier || 'Tier 3'}</span></td>
+          <td><strong>${v.ruleViolated}</strong></td>
+          <td>${v.suggestion}</td>
+        </tr>
       `).join('');
     }
 
-    function copyRefactored() {
-      navigator.clipboard.writeText(document.getElementById('refactoredView').textContent);
-      alert('Refactored ABAP Cloud code copied!');
+    function filterViolations(sev, el) {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      const filtered = sev === 'All' ? currentViolations : currentViolations.filter(v => v.severity === sev);
+      renderViolationsTable(filtered);
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+    }
+
+    async function loadHistory() {
+      try {
+        const res = await fetch('/copilot/CodeScans?$expand=violations&$orderby=createdAt desc');
+        const data = await res.json();
+        const scans = data.value || [];
+
+        // Update KPI Strip
+        document.getElementById('kpiTotal').textContent = scans.length;
+        if (scans.length) {
+          const avg = Math.round(scans.reduce((s, x) => s + (x.complianceScore || 0), 0) / scans.length);
+          const highCount = scans.reduce((s, x) => s + (x.violations || []).filter(v => v.severity === 'High').length, 0);
+          const readyCount = scans.filter(x => (x.complianceScore || 0) >= 80).length;
+          document.getElementById('kpiAvg').textContent = avg + '%';
+          document.getElementById('kpiHigh').textContent = highCount;
+          document.getElementById('kpiReady').textContent = readyCount;
+        }
+
+        const container = document.getElementById('historyList');
+        if (!scans.length) {
+          container.innerHTML = '<span class="muted">No scans yet. Run your first analysis on the left.</span>';
+          return;
+        }
+
+        container.innerHTML = '';
+        scans.forEach(scan => {
+          const score = scan.complianceScore ?? 0;
+          const color = score >= 80 ? 'var(--low)' : score >= 50 ? 'var(--medium)' : 'var(--high)';
+          const item = document.createElement('div');
+          item.className = 'history-item';
+          item.innerHTML = `
+            <div class="history-top">
+              <strong>${scan.fileName}</strong>
+              <strong style="color: ${color};">${score}/100</strong>
+            </div>
+            <div class="history-meta">
+              <span>${(scan.violations || []).length} violations</span>
+              <span>Click to inspect →</span>
+            </div>
+          `;
+          item.onclick = () => renderResult(scan);
+          container.appendChild(item);
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function copyCode(id) {
+      navigator.clipboard.writeText(document.getElementById(id).textContent);
+      showToast('Code copied to clipboard!');
+    }
+
+    function downloadAbap(type) {
+      const base = (document.getElementById('resFileName').textContent || 'PROGRAM.abap').replace(/\.abap$/i, '');
+      const name = type === 'test' ? `${base}_UNIT_TEST.abap` : `${base}_CLOUD.abap`;
+      const content = document.getElementById(type === 'test' ? 'unitTestView' : 'refactoredView').textContent;
+      const blob = new Blob([content], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      showToast(`Downloaded ${name}`);
     }
 
     loadHistory();

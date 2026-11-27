@@ -5,39 +5,36 @@ module.exports = cds.service.impl(async function () {
 
   this.on('analyzeAbap', async (req) => {
     const { fileName, code } = req.data;
-    const lines = (code || '').split('\n');
-    const violations = [];
 
-    lines.forEach((line, index) => {
-      if (/SELECT\s+\*/i.test(line)) {
-        violations.push({
-          ID: cds.utils.uuid(),
-          lineNumber: index + 1,
-          severity: 'Medium',
-          ruleViolated: 'SELECT * Usage',
-          suggestion: 'Specify explicit fields instead of SELECT * for HANA performance.'
-        });
-      }
-      if (/UPDATE\s+mara|MODIFY\s+vbap/i.test(line)) {
-        violations.push({
-          ID: cds.utils.uuid(),
-          lineNumber: index + 1,
-          severity: 'High',
-          ruleViolated: 'Direct Standard Table Write',
-          suggestion: 'Use released RAP BO / EML or released SAP APIs instead of direct table writes.'
-        });
-      }
+    const aiResponse = await fetch('http://127.0.0.1:8000/remediate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName, code })
     });
 
+    if (!aiResponse.ok) {
+      req.error(502, 'AI Engine failed to analyze ABAP code.');
+    }
+
+    const aiData = await aiResponse.json();
     const scanId = cds.utils.uuid();
-    const score = Math.max(0, 100 - violations.length * 25);
+
+    const violations = (aiData.violations || []).map((v) => ({
+      ID: cds.utils.uuid(),
+      lineNumber: v.lineNumber || 1,
+      severity: v.severity || 'Medium',
+      cleanCoreTier: v.cleanCoreTier || 'Tier 3',
+      ruleViolated: v.ruleViolated || 'Clean Core Violation',
+      suggestion: v.suggestion || ''
+    }));
 
     const newScan = {
       ID: scanId,
       fileName,
       legacyCode: code,
-      refactoredCode: '* Refactored ABAP Cloud code will appear here once AI engine is connected',
-      complianceScore: score,
+      refactoredCode: aiData.refactoredCode || '',
+      unitTestCode: aiData.unitTestCode || '',
+      complianceScore: aiData.complianceScore ?? 0,
       status: 'Completed',
       violations
     };

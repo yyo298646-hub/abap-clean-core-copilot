@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from google import genai
 from google.genai import types
 
-app = FastAPI(title="Clean Core ABAP AI Engine")
+app = FastAPI(title="Clean Core ABAP AI Engine v2")
 
 class AbapRequest(BaseModel):
     fileName: str
@@ -19,6 +19,7 @@ def static_prescan(code: str):
             violations.append({
                 "lineNumber": idx,
                 "severity": "Medium",
+                "cleanCoreTier": "Tier 2",
                 "ruleViolated": "SELECT * Usage",
                 "suggestion": "Select explicit fields instead of SELECT * for HANA performance."
             })
@@ -26,6 +27,7 @@ def static_prescan(code: str):
             violations.append({
                 "lineNumber": idx,
                 "severity": "High",
+                "cleanCoreTier": "Tier 3",
                 "ruleViolated": "Direct Standard Table Write",
                 "suggestion": "Use released RAP BO / EML or released SAP APIs instead of direct table writes."
             })
@@ -33,6 +35,7 @@ def static_prescan(code: str):
             violations.append({
                 "lineNumber": idx,
                 "severity": "High",
+                "cleanCoreTier": "Tier 3",
                 "ruleViolated": "Classic CALL TRANSACTION",
                 "suggestion": "Replace with released OData/RAP APIs for Clean Core compliance."
             })
@@ -43,19 +46,19 @@ def remediate_abap(req: AbapRequest):
     pre_violations = static_prescan(req.code)
     api_key = os.getenv("GEMINI_API_KEY")
 
-    # If no API key is set yet, return the static scan so testing never breaks
     if not api_key:
         score = max(0, 100 - len(pre_violations) * 25)
         return {
             "complianceScore": score,
             "violations": pre_violations,
-            "refactoredCode": "* Set GEMINI_API_KEY to generate full ABAP Cloud / RAP refactored code."
+            "refactoredCode": "* Set GEMINI_API_KEY to generate full ABAP Cloud / RAP refactored code.",
+            "unitTestCode": "* Set GEMINI_API_KEY to generate ABAP Unit Test class (FOR TESTING)."
         }
 
     client = genai.Client(api_key=api_key)
     prompt = f"""
 You are an SAP S/4HANA Clean Core & ABAP Cloud Architect.
-Analyze the following legacy ABAP file ({req.fileName}) and refactor it into Clean Core ABAP Cloud / RAP syntax.
+Analyze the legacy ABAP file ({req.fileName}), classify each violation by SAP Clean Core Tier (Tier 1 = Cloud-ready, Tier 2 = Cloud API Enablement, Tier 3 = Legacy/Non-compliant), refactor it into ABAP Cloud / RAP syntax, and write an ABAP Unit Test class (FOR TESTING).
 Static pre-scan already found: {json.dumps(pre_violations)}
 
 Return ONLY valid JSON with this exact structure:
@@ -65,11 +68,13 @@ Return ONLY valid JSON with this exact structure:
     {{
       "lineNumber": <integer>,
       "severity": "High" | "Medium" | "Low",
+      "cleanCoreTier": "Tier 1" | "Tier 2" | "Tier 3",
       "ruleViolated": "<short rule name>",
       "suggestion": "<actionable fix>"
     }}
   ],
-  "refactoredCode": "<complete refactored ABAP Cloud / RAP code>"
+  "refactoredCode": "<complete refactored ABAP Cloud / RAP code>",
+  "unitTestCode": "<complete ABAP Unit Test class using FOR TESTING>"
 }}
 
 Legacy ABAP Code:
